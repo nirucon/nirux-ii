@@ -36,19 +36,22 @@ always there. Nothing else is added to the silhouette without changing
 this file.
 
 The code is `src/hero.rs`: `hero::portrait` draws the portrait at any size,
-`hero::topdown` draws NIRUX on foot seen from above (NIRUX) and
-`hero::side` draws NIRUX from the side (NIRUX II). A sequel copies the file
-and only adds to it.
+`hero::topdown` draws NIRUX on foot seen from above (NIRUX),
+`hero::side` draws NIRUX from the side (NIRUX II) and `hero::tiny` draws
+NIRUX from the side at the size of one tile, outlined (NIRUX III). A
+sequel copies the file and only adds to it.
 
 ### What the canon gives the games
 
 - **The scarf is the life.** In NIRUX II every hit burns a piece of the
   scarf, and it is drawn that long on the hero. Shrines and threads mend
-  it.
+  it. In NIRUX III every life lost burns a piece of it.
 - **The visor sees.** The visor's light is a lamp in NIRUX II: it shows
-  hidden ledges and holds ghosts still.
+  hidden ledges and holds ghosts still. In the dark chambers of NIRUX III
+  it is the only light there is.
 - **The chest diamond is the Core's mark.** Shrines in the Undercroft carry
-  it, which is how NIRUX knows them.
+  it, which is how NIRUX knows them. The bits of Deep Storage hold the
+  same light.
 
 ## The voice: ECHO
 
@@ -58,30 +61,51 @@ green text after `ECHO:`. ECHO never jokes and never says more than two
 lines at a time. In the Undercroft ECHO's signal grows weaker the deeper
 NIRUX goes: its lines break up with noise.
 
+When NULL vanished at the end of NIRUX II, it tore ECHO apart. ECHO's
+shards fell into Deep Storage, and ECHO fell silent. In NIRUX III every
+chamber holds one shard. ECHO's briefings start as broken noise and grow
+clearer with every shard NIRUX brings back, until ECHO is whole.
+
 ## The enemy: NULL
 
 NULL came out of the Static. It is never shown whole: it appears as static
 tearing the picture, as the things it takes over, and as red text. In
 NIRUX it held the Core and sealed the eight sectors. When NIRUX drove it
 out, NULL was not destroyed. It fled down into the dark, where the deleted
-things go.
+things go. In NIRUX II the Reaper took what was left of it where nothing
+returns.
 
 ## The world
 
 - **The Core** keeps the eight sectors alive: The Outer Rim, Glass Dunes,
   Iron Jungle, The Shipyards, Ice Pylons, Burning City, The Gauntlet and
   the Core itself.
-- **The Static** is the noise outside everything, where NULL came from.
+- **The Static** is the noise outside everything, where NULL came from. It
+  is not a someone the way NULL was: it fills what is empty. It speaks in
+  red, in the plural ("we fill what is empty"). In NIRUX III it seeps into
+  the void ECHO left and spreads through Deep Storage as red noise: shut
+  in, it breaks into bits; grown too big, it dies into dead memory blocks.
+  The last chamber is the Static itself.
 - **The Undercroft** lies beneath the Core: the realm where deleted things
   go, old and dark. Terminated processes rise there as zombies, orphaned
   ones wander, and daemons rule. It is the setting of NIRUX II. Every night
   the **cron bells** ring and the Undercroft wakes.
+- **Deep Storage** lies beneath the Undercroft: the Core's forgotten memory
+  banks, where dead memory blocks lie in the dirt of ages and the bits
+  still hold the Core's light. Its depths are the **Chambers of Doom**, the
+  setting of NIRUX III: orphans wander there, daemons guard what they
+  found, forks split, the old transcoder walls remake what falls through
+  them, pipes run through the bedrock, and the cron bells ring even here.
 - **The Reaper** is the old process that once cleared away the dead. It
   watches NIRUX in the Undercroft and reaps the risen dead. In the Kernel
   Crypt it walks with NIRUX ("I reap what NULL raises"), and at the end it
-  takes what was left of NULL where nothing returns. It speaks in grey.
+  takes what was left of NULL where nothing returns. It speaks in grey. In
+  Deep Storage it only watches ("these chambers are not mine").
 - **After NIRUX II:** NULL is gone, the Undercroft is quiet, and ECHO's
   voice is clear again. The guardian rests; "NIRUX will return".
+- **After NIRUX III:** the last shard is home and ECHO is whole again. The
+  Static falls back into the noise outside everything. The guardian rests
+  once more; "NIRUX will return".
 
 ## The music
 
@@ -94,8 +118,10 @@ the key and style of that game.
 
 | Game | Title | Status |
 | --- | --- | --- |
-| I | NIRUX | released: a shooter in eight sectors |
-| II | NIRUX II - NIGHT OF THE DAEMONS | released: an action platformer in seven stages, see [DESIGN.md](DESIGN.md) |
+| I | NIRUX | released: a shooter in eight sectors, the [nirux-thegame](https://github.com/nirucon/nirux-thegame) repository |
+| II | NIRUX II - NIGHT OF THE DAEMONS | released: an action platformer in seven stages, the [nirux-ii](https://github.com/nirucon/nirux-ii) repository |
+| III | NIRUX III - CHAMBERS OF DOOM | a digging and falling-block puzzle game in ten chambers with a chamber editor, the [nirux-iii](https://github.com/nirucon/nirux-iii) repository |
 
 Sequels are titled `NIRUX II - SUBTITLE`, `NIRUX III - SUBTITLE` and so
-on, and live in their own repositories as NIRUX extras.
+on, and live in their own repositories as NIRUX extras. Each repository
+has its own design notes in `docs/`.

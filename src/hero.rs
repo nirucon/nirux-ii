@@ -1,5 +1,6 @@
 //! NIRUX, the hero: the guardian the Core made and woke when NULL took it.
 //! This file is the same in every NIRUX game (NIRUX II adds the side view).
+//! NIRUX III adds the small side view for its chambers (`tiny`).
 //! No face and no voice; a pale helmet with a green chevron visor, a blue
 //! suit and a red scarf. These colours and shapes are the canon (see
 //! docs/LORE.md), so every NIRUX game draws the hero the same way.
@@ -433,6 +434,197 @@ pub fn side(
     fb.set(fx(0), cy + 3, ARMOUR[0]);
 }
 
+/// What NIRUX is doing in a chamber (NIRUX III), for the small side view.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Tiny {
+    Stand,
+    /// Walking; the phase turns once per step.
+    Walk(f32),
+    /// Digging or reaching towards a direction (0 up, 1 ahead, 2 down),
+    /// the phase from 0 to 1 through one stroke.
+    Dig(u8, f32),
+    /// Leaning into a block.
+    Push(f32),
+    /// An arm raised: a shard taken.
+    Cheer,
+}
+
+/// NIRUX seen from the side at the size of one 16 pixel tile (NIRUX III):
+/// feet at (x, y), centred on x, facing right if `f` is 1 and left if -1.
+/// The same helmet, chevron visor, blue suit, red scarf and chest diamond,
+/// in fewer pixels and with a black outline so it reads on any ground;
+/// `scarf` (0 to 3) is drawn that long.
+#[allow(clippy::too_many_arguments)]
+pub fn tiny(fb: &mut Fb, x: i32, y: i32, pose: Tiny, f: i32, t: u32, scarf: u8) {
+    use std::cell::RefCell;
+    thread_local! {
+        static SCRATCH: RefCell<Fb> = RefCell::new(Fb::new());
+    }
+    // Drawn on a scratch picture first, then copied with its outline.
+    const OX: i32 = 20;
+    const OY: i32 = 24;
+    SCRATCH.with(|s| {
+        let mut s = s.borrow_mut();
+        for yy in 0..OY + 4 {
+            for xx in 0..OX * 2 {
+                s.px[(yy * crate::fb::W + xx) as usize] = CLEAR;
+            }
+        }
+        tiny_body(&mut s, OX, OY, pose, f, t, scarf);
+        let at = |s: &Fb, xx: i32, yy: i32| {
+            if xx < 0 || yy < 0 || xx >= OX * 2 || yy >= OY + 4 {
+                CLEAR
+            } else {
+                s.px[(yy * crate::fb::W + xx) as usize]
+            }
+        };
+        for yy in 0..OY + 4 {
+            for xx in 0..OX * 2 {
+                let c = at(&s, xx, yy);
+                let (dx, dy) = (x - OX + xx, y - OY + yy);
+                if c != CLEAR {
+                    fb.set(dx, dy, c);
+                } else if at(&s, xx - 1, yy) != CLEAR
+                    || at(&s, xx + 1, yy) != CLEAR
+                    || at(&s, xx, yy - 1) != CLEAR
+                    || at(&s, xx, yy + 1) != CLEAR
+                {
+                    fb.set(dx, dy, BLACK);
+                }
+            }
+        }
+    });
+}
+
+#[allow(clippy::too_many_arguments)]
+fn tiny_body(fb: &mut Fb, x: i32, y: i32, pose: Tiny, f: i32, t: u32, scarf: u8) {
+    let fx = |dx: i32| x + dx * f;
+    let crouch = matches!(pose, Tiny::Dig(2, _) | Tiny::Push(_));
+    let dy = if crouch { 1 } else { 0 };
+    let hip = y - 4 + dy;
+    let top = y - 8 + dy;
+    let cy = top - 3;
+    // The scarf, behind everything, streaming back from the neck: two
+    // pixels thick, as long as there are lives to burn.
+    let len = [0, 4, 7, 10][scarf.min(3) as usize];
+    let moving = matches!(pose, Tiny::Walk(_) | Tiny::Push(_));
+    let mut end = (fx(-2), top + 1);
+    for k in 1..=len {
+        let kf = k as f32;
+        let wave = (t as f32 * 0.3 - kf * 0.8).sin() * (0.2 + kf * 0.09);
+        let droop = if moving { -0.12 * kf } else { 0.3 * kf };
+        let sy = (top as f32 + 0.5 + wave + droop * 0.7).round() as i32;
+        let sx = fx(-2 - k);
+        fb.set(sx, sy, SCARF[2]);
+        fb.set(sx, sy + 1, if k % 3 == 2 { SCARF[0] } else { SCARF[1] });
+        end = (sx, sy);
+    }
+    if len > 0 {
+        // The forked end.
+        let wave = ((t as f32 * 0.3 - len as f32 * 0.8).sin() * 1.2).round() as i32;
+        fb.set(end.0 - f, end.1 - 1 + wave, SCARF[2]);
+        fb.set(end.0 - f, end.1 + 2 + wave, SCARF[1]);
+    }
+    fb.hline(x - 2, x + 2, top, SCARF[1]);
+    fb.set(fx(-2), top + 1, SCARF[0]);
+    fb.set(fx(1), top, SCARF[2]);
+    // Legs, two pixels wide.
+    let leg = |fb: &mut Fb, fx0: i32, c: u8| {
+        fb.line(x, hip, fx0, y, c);
+        fb.line(x + 1, hip, fx0 + 1, y, c);
+        fb.hline(fx0.min(fx0 + f * 2), fx0.max(fx0 + f * 2) + 1, y, ARMOUR[0]);
+    };
+    match pose {
+        Tiny::Walk(ph) | Tiny::Push(ph) => {
+            let a = (ph * std::f32::consts::TAU).sin();
+            let s = (a * 2.6).round() as i32;
+            leg(fb, fx(s) - 1, SUIT[1]);
+            leg(fb, fx(-s) - 1, SUIT[2]);
+        }
+        _ if crouch => {
+            leg(fb, fx(2) - 1, SUIT[1]);
+            leg(fb, fx(-2) - 1, SUIT[2]);
+        }
+        _ => {
+            leg(fb, fx(1) - 1, SUIT[1]);
+            leg(fb, fx(-1) - 1, SUIT[2]);
+        }
+    }
+    // The body, the shoulder guard and the Core's diamond on the chest.
+    fb.rect(x - 3, top + 1, 7, hip - top, SUIT[2]);
+    fb.line(fx(-3), top + 1, fx(-3), hip, SUIT[1]);
+    fb.hline(x - 3, x + 3, hip, SUIT[1]);
+    fb.line(fx(3), top + 2, fx(3), hip - 1, SUIT[3]);
+    fb.disc(fx(-1), top + 2, 2, SUIT[2]);
+    fb.hline(fx(-2).min(fx(0)), fx(-2).max(fx(0)), top + 1, SUIT[3]);
+    let pulse = (t / 8) % 6;
+    let core = if pulse < 2 { WHITE } else { VISOR };
+    fb.set(fx(1), top + 3, core);
+    fb.set(fx(1), top + 2, VISOR);
+    fb.set(fx(1), top + 4, VISOR);
+    fb.set(fx(0), top + 3, VISOR_HALO);
+    fb.set(fx(2), top + 3, VISOR_HALO);
+    // The arm.
+    let (sx, sy) = (fx(0), top + 2);
+    let stroke = |p: f32| ((p * std::f32::consts::TAU).sin() * 1.5).round() as i32;
+    let (hx, hy) = match pose {
+        Tiny::Dig(0, p) => (fx(2), top - 6 - stroke(p).abs().min(1)),
+        Tiny::Dig(1, p) => (fx(6 + stroke(p)), top + 2),
+        Tiny::Dig(_, p) => (fx(4), y - 1 + stroke(p).min(0)),
+        Tiny::Push(_) => (fx(5), top + 2),
+        Tiny::Cheer => (fx(2), top - 7),
+        Tiny::Walk(ph) => (fx(3 + stroke(ph).signum()), top + 5),
+        Tiny::Stand => (fx(3), top + 5),
+    };
+    fb.line(sx, sy, hx, hy, SUIT[1]);
+    fb.line(sx, sy + 1, hx, hy + 1, SUIT[1]);
+    fb.rect(hx.min(hx + f), hy, 2, 2, ARMOUR[1]);
+    if let Tiny::Dig(d, p) = pose {
+        // Sparks where the hand bites.
+        if (p * 4.0) as i32 % 2 == 0 {
+            let (kx, ky) = match d {
+                0 => (hx, hy - 2),
+                1 => (hx + 2 * f, hy),
+                _ => (hx + 2 * f, hy + 1),
+            };
+            fb.set(kx, ky, YELLOW);
+            fb.set(kx + f, ky - 1, WHITE);
+        }
+    }
+    // The helmet: a pale dome with a ridge, the jaw guard, the chevron
+    // visor towards where NIRUX looks, and its glint.
+    fb.disc(x, cy, 4, ARMOUR[2]);
+    fb.hline(x - 2, x + 2, cy - 4, ARMOUR[3]);
+    fb.set(fx(-1), cy - 3, WHITE);
+    fb.set(fx(-2), cy - 2, WHITE);
+    fb.set(fx(-4), cy + 1, ARMOUR[1]);
+    fb.set(fx(-3), cy + 2, ARMOUR[1]);
+    fb.set(fx(-2), cy + 3, ARMOUR[1]);
+    fb.hline(fx(0).min(fx(2)), fx(0).max(fx(2)), cy + 4, ARMOUR[0]);
+    // The visor plate and its glowing slit.
+    for (dx, dyy) in [
+        (1, -1),
+        (2, -1),
+        (3, -1),
+        (4, -1),
+        (1, 0),
+        (2, 1),
+        (3, 1),
+        (4, 0),
+        (2, 0),
+        (3, 0),
+    ] {
+        fb.set(fx(dx), cy + dyy, BLACK);
+    }
+    fb.set(fx(4), cy + 1, BLACK);
+    let glint = t % 120 < 6;
+    fb.set(fx(1), cy, VISOR_HALO);
+    fb.set(fx(2), cy, VISOR);
+    fb.set(fx(3), cy, if glint { WHITE } else { VISOR });
+    fb.set(fx(4), cy - 1, VISOR);
+    fb.set(fx(2), cy + 1, VISOR_HALO);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -453,5 +645,37 @@ mod tests {
         }
         // Asleep, the visor is dark.
         assert!(!portrait(18.0, 0, 0.0).px.contains(&VISOR));
+    }
+
+    #[test]
+    fn the_small_side_view_fits_a_tile_and_shows_the_canon() {
+        for pose in [
+            Tiny::Stand,
+            Tiny::Walk(0.3),
+            Tiny::Dig(0, 0.2),
+            Tiny::Dig(1, 0.6),
+            Tiny::Dig(2, 0.9),
+            Tiny::Push(0.5),
+            Tiny::Cheer,
+        ] {
+            for f in [1, -1] {
+                let mut fb = Fb::new();
+                tiny(&mut fb, 40, 40, pose, f, 7, 3);
+                let mut seen = std::collections::HashSet::new();
+                for y in 0..crate::fb::H {
+                    for x in 0..crate::fb::W {
+                        let c = fb.px[(y * crate::fb::W + x) as usize];
+                        if c != BLACK {
+                            assert!((40 - 13..=40 + 13).contains(&x), "{pose:?} x {x}");
+                            assert!((40 - 18..=40).contains(&y), "{pose:?} y {y}");
+                            seen.insert(c);
+                        }
+                    }
+                }
+                for c in [VISOR, SCARF[1], SUIT[2], ARMOUR[2]] {
+                    assert!(seen.contains(&c), "{pose:?} lacks colour {c}");
+                }
+            }
+        }
     }
 }
